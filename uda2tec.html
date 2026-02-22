@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scommesse Testa o Croce - Simulatore Strategie</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background-color: #f4f4f9; }
+        h1 { color: #333; margin-bottom: 5px; }
+        
+        .header-controls { margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+        select { padding: 10px; font-size: 16px; border-radius: 5px; border: 1px solid #ccc; width: 320px; font-weight: bold; cursor: pointer; }
+        
+        .fiches-iniziali { font-weight: bold; font-size: 1.1em; }
+        
+        .button-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        button { padding: 10px 15px; font-size: 15px; background-color: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; transition: background-color 0.2s; font-weight: bold; }
+        button:hover { background-color: #218838; }
+        .btn-fast { background-color: #007bff; }
+        .btn-fast:hover { background-color: #0056b3; }
+        .btn-reset { background-color: #dc3545; }
+        .btn-reset:hover { background-color: #c82333; }
+
+        .main-container { display: flex; gap: 30px; align-items: flex-start; flex-wrap: wrap; }
+
+        /* Stili Tabella */
+        table { border-collapse: collapse; width: 100%; max-width: 500px; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; font-size: 14px; }
+        th { background-color: #343a40; color: white; }
+        .win { background-color: #d4edda; color: #155724; font-weight: bold; }
+        .loss { background-color: #f8d7da; color: #721c24; font-weight: bold; }
+        .no-bet { background-color: #e2e3e5; color: #383d41; }
+        .bankrupt { background-color: #343a40; color: #fff; font-weight: bold; font-style: italic; }
+
+        /* Stili Istogramma */
+        .chart-wrapper { display: flex; flex-direction: column; align-items: center; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); width: 450px; }
+        .chart-header { display: flex; justify-content: space-between; width: 100%; margin-bottom: 15px; }
+        .chart-title { font-weight: bold; color: #333; font-size: 1.1em; }
+        .chart-stats { color: #666; font-size: 0.9em; font-weight: bold; }
+        
+        .chart-container { height: 250px; width: 100%; border-bottom: 2px solid #333; display: flex; align-items: flex-end; justify-content: space-around; padding-bottom: 5px; }
+        
+        .bar-wrapper { display: flex; flex-direction: column; align-items: center; width: 28px; height: 100%; justify-content: flex-end; }
+        .bar { width: 100%; background-color: #007bff; transition: height 0.3s ease-out; display: flex; justify-content: center; align-items: flex-start; border-radius: 3px 3px 0 0; }
+        .bar-count { color: white; font-size: 11px; padding-top: 3px; font-weight: bold; }
+        .bar.zero-height { background-color: transparent; }
+        .bar-count.zero-count { display: none; }
+        
+        .x-axis-labels { display: flex; justify-content: space-around; width: 100%; margin-top: 5px; font-size: 12px; font-weight: bold; color: #555; }
+        .x-label { width: 28px; text-align: center; }
+
+        /* Stili Pannello Statistiche Avanzate */
+        .stats-panel { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); width: 350px; display: flex; flex-direction: column; gap: 15px; }
+        .stat-row { display: flex; justify-content: space-between; font-size: 15px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        .stat-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .stat-row span { color: #555; }
+        .stat-row strong { color: #333; font-size: 16px; }
+        .color-red { color: #dc3545 !important; }
+        .color-green { color: #28a745 !important; }
+        .color-blue { color: #007bff !important; }
+
+        /* Stili Leaderboard */
+        .leaderboard-section { margin-top: 50px; padding-top: 20px; border-top: 3px solid #ddd; }
+        .leaderboard-section h2 { text-align: center; color: #333; margin-bottom: 20px; }
+        .leaderboard-grid { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: stretch; }
+        .lb-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); width: 260px; display: flex; flex-direction: column; }
+        .lb-card h3 { font-size: 14px; margin-top: 0; margin-bottom: 15px; text-align: center; border-bottom: 2px solid #eee; padding-bottom: 8px; }
+        .lb-card h3.red-title { color: #dc3545; border-color: #dc3545; }
+        .lb-card h3.green-title { color: #28a745; border-color: #28a745; }
+        .lb-card h3.blue-title { color: #007bff; border-color: #007bff; }
+        .lb-card ol { padding-left: 25px; margin: 0; font-size: 13px; color: #555; flex-grow: 1; }
+        .lb-card li { margin-bottom: 8px; }
+        .lb-card strong { color: #222; }
+    </style>
+</head>
+<body>
+
+    <div class="header-controls">
+        <h1 id="titolo-giocatore">Giocatore: Nicolò-Paolo</h1>
+        <select id="selettore-giocatore" onchange="cambiaGiocatore()">
+            <option value="Nicolò-Paolo">Nicolò & Paolo</option>
+            <option value="Federico-Matteo">Federico & Matteo</option>
+            <option value="Rachele-Andrea">Rachele & Andrea</option>
+            <option value="Alexandru-Federico">Alexandru & Federico</option>
+            <option value="Alessandro-Mattia">Alessandro & Mattia</option>
+            <option value="Leonardo-Elisa-Matilde">Leonardo, Elisa & Matilde</option>
+            <option value="Giorgia-Samuele">Giorgia & Samuele</option>
+            <option disabled>──────────</option>
+            <option value="Test-1">Profilo Test 1 (1T, poi 1C)</option>
+            <option value="Test-2">Profilo Test 2 (1T, poi 1T)</option>
+            <option value="Test-3">Profilo Test 3 (Solo prima 2T)</option>
+            <option value="Test-4">Profilo Test 4 (Tutti i turni 2T)</option>
+        </select>
+        <div class="fiches-iniziali">Fiches Iniziali: 3</div>
+    </div>
+    
+    <div class="button-group">
+        <button onclick="lanciaTutto()">Simula 1 Partita</button>
+        <button class="btn-fast" onclick="simulaNPartite(100)">Simula 100 Partite</button>
+        <button class="btn-fast" onclick="simulaNPartite(1000)">Simula 1000 Partite</button>
+        <button class="btn-reset" onclick="resetStatistiche()">Azzera Statistiche</button>
+    </div>
+
+    <div class="main-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Turno</th>
+                    <th>Punt.</th>
+                    <th>Scelta</th>
+                    <th>Esito Lancio</th>
+                    <th>Fiches</th>
+                </tr>
+            </thead>
+            <tbody id="game-table"></tbody>
+        </table>
+
+        <div class="chart-wrapper">
+            <div class="chart-header">
+                <div class="chart-title">Distribuzione Fiches Finali</div>
+                <div class="chart-stats" id="tot-simulazioni">Simulazioni: 0</div>
+            </div>
+            <div class="chart-container" id="bars-container"></div>
+            <div class="x-axis-labels" id="labels-container"></div>
+        </div>
+
+        <div class="stats-panel">
+            <div class="chart-title">Analisi Probabilità Reale</div>
+            <div class="stat-row">
+                <span>P(Bancarotta) <br><small>[0 fiches]</small></span>
+                <strong id="p-bancarotta" class="color-red">0.00%</strong>
+            </div>
+            <div class="stat-row">
+                <span>P(No Vincita) <br><small>[0, 1, 2, 3 fiches]</small></span>
+                <strong id="p-no-vincita">0.00%</strong>
+            </div>
+            <div class="stat-row">
+                <span>P(Raddoppio) <br><small>[≥ 6 fiches]</small></span>
+                <strong id="p-raddoppio" class="color-blue">0.00%</strong>
+            </div>
+            <div class="stat-row">
+                <span>Rapporto Perdite Nette <br><small>[0, 1, 2 fiches]</small></span>
+                <strong id="p-perdite" class="color-red">0.00%</strong>
+            </div>
+            <div class="stat-row">
+                <span>Rapporto Vincite Nette <br><small>[≥ 4 fiches]</small></span>
+                <strong id="p-vincite" class="color-green">0.00%</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="leaderboard-section">
+        <h2>🏆 Leaderboard Globale (1 milione di simulazioni per giocatore)</h2>
+        <div class="leaderboard-grid">
+            
+            <div class="lb-card">
+                <h3 class="red-title">Migliori a Evitare Bancarotta<br><small>(% più bassa = Migliore)</small></h3>
+                <ol id="lb-bancarotta"></ol>
+            </div>
+
+            <div class="lb-card">
+                <h3 class="red-title">Migliori a Evitare Perdite<br><small>(% più bassa = Migliore)</small></h3>
+                <ol id="lb-perdite"></ol>
+            </div>
+
+            <div class="lb-card">
+                <h3>Meno Rischio di "No Vincita"<br><small>(% più bassa = Migliore)</small></h3>
+                <ol id="lb-novincita"></ol>
+            </div>
+
+            <div class="lb-card">
+                <h3 class="green-title">Migliori nelle Vincite Nette<br><small>(% più alta = Migliore)</small></h3>
+                <ol id="lb-vincite"></ol>
+            </div>
+
+            <div class="lb-card">
+                <h3 class="blue-title">Migliori nel Raddoppiare<br><small>(% più alta = Migliore)</small></h3>
+                <ol id="lb-raddoppio"></ol>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const dbGiocatori = {
+            "Nicolò-Paolo": [ {importo: 2, scelta: "croce"}, {importo: 1, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 1, scelta: "croce"}, {importo: 0, scelta: "nulla"}, {importo: 1, scelta: "testa"}, {importo: 2, scelta: "croce"}, {importo: 1, scelta: "croce"}, {importo: 2, scelta: "testa"}, {importo: 0, scelta: "nulla"} ],
+            "Federico-Matteo": [ {importo: 1, scelta: "testa"}, {importo: 2, scelta: "croce"}, {importo: 0, scelta: "nulla"}, {importo: 1, scelta: "croce"}, {importo: 2, scelta: "testa"}, {importo: 0, scelta: "nulla"}, {importo: 1, scelta: "testa"}, {importo: 1, scelta: "testa"}, {importo: 0, scelta: "nulla"}, {importo: 2, scelta: "croce"} ],
+            "Rachele-Andrea": [ {importo: 2, scelta: "testa"}, {importo: 1, scelta: "testa"}, {importo: 0, scelta: "nulla"}, {importo: 1, scelta: "croce"}, {importo: 1, scelta: "testa"}, {importo: 1, scelta: "croce"}, {importo: 1, scelta: "croce"}, {importo: 1, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"} ],
+            "Alexandru-Federico": [ {importo: 1, scelta: "testa"}, {importo: 2, scelta: "croce"}, {importo: 1, scelta: "testa"}, {importo: 1, scelta: "testa"}, {importo: 1, scelta: "croce"}, {importo: 1, scelta: "testa"}, {importo: 2, scelta: "croce"}, {importo: 1, scelta: "testa"}, {importo: 1, scelta: "testa"}, {importo: 1, scelta: "croce"} ],
+            "Alessandro-Mattia": [ {importo: 1, scelta: "testa"}, {importo: 2, scelta: "croce"}, {importo: 2, scelta: "croce"}, {importo: 1, scelta: "testa"}, {importo: 1, scelta: "testa"}, {importo: 0, scelta: "nulla"}, {importo: 2, scelta: "testa"}, {importo: 1, scelta: "croce"}, {importo: 2, scelta: "testa"}, {importo: 1, scelta: "croce"} ],
+            "Leonardo-Elisa-Matilde": [ {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 1, scelta: "croce"}, {importo: 0, scelta: "nulla"}, {importo: 1, scelta: "testa"}, {importo: 1, scelta: "croce"}, {importo: 0, scelta: "nulla"}, {importo: 1, scelta: "croce"}, {importo: 0, scelta: "nulla"}, {importo: 2, scelta: "testa"} ],
+            "Giorgia-Samuele": [ {importo: 1, scelta: "testa"}, {importo: 0, scelta: "nulla"}, {importo: 1, scelta: "testa"}, {importo: 1, scelta: "croce"}, {importo: 2, scelta: "testa"}, {importo: 1, scelta: "testa"}, {importo: 2, scelta: "croce"}, {importo: 1, scelta: "croce"}, {importo: 2, scelta: "testa"}, {importo: 1, scelta: "croce"} ],
+            "Test-1": [ {importo: 1, scelta: "testa"}, {importo: 1, scelta: "croce"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"} ],
+            "Test-2": [ {importo: 1, scelta: "testa"}, {importo: 1, scelta: "testa"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"} ],
+            "Test-3": [ {importo: 2, scelta: "testa"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"}, {importo: 0, scelta: "nulla"} ],
+            "Test-4": [ {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"}, {importo: 2, scelta: "testa"} ]
+        };
+
+        let storicoRisultati = new Array(13).fill(0); 
+        let numeroSimulazioni = 0;
+        let giocateCorrenti = []; 
+
+        window.onload = function() {
+            // Costruisci layout grafico base
+            const barsContainer = document.getElementById("bars-container");
+            const labelsContainer = document.getElementById("labels-container");
+            for (let i = 0; i <= 12; i++) {
+                const wrapper = document.createElement("div"); wrapper.className = "bar-wrapper";
+                const bar = document.createElement("div"); bar.className = "bar zero-height"; bar.id = "bar-" + i; bar.style.height = "0%";
+                const count = document.createElement("div"); count.className = "bar-count zero-count"; count.id = "count-" + i; count.innerText = "0";
+                bar.appendChild(count); wrapper.appendChild(bar); barsContainer.appendChild(wrapper);
+                const label = document.createElement("div"); label.className = "x-label"; label.innerText = i === 12 ? "12+" : i;
+                labelsContainer.appendChild(label);
+            }
+            
+            // Inizializza pannello principale e Leaderboard
+            cambiaGiocatore();
+            generaLeaderboard();
+        };
+
+        // --- GESTIONE INTERFACCIA PRINCIPALE ---
+        function cambiaGiocatore() {
+            const selettore = document.getElementById("selettore-giocatore");
+            giocateCorrenti = dbGiocatori[selettore.value];
+            document.getElementById("titolo-giocatore").innerText = "Giocatore: " + selettore.options[selettore.selectedIndex].text;
+            
+            popolaTabella();
+            resetStatistiche();
+        }
+
+        function popolaTabella() {
+            const tbody = document.getElementById("game-table");
+            tbody.innerHTML = ""; 
+            giocateCorrenti.forEach((giocata, index) => {
+                const tr = document.createElement("tr");
+                tr.setAttribute("data-turno", index + 1); tr.setAttribute("data-scelta", giocata.scelta); tr.setAttribute("data-importo", giocata.importo);
+                tr.innerHTML = `<td>${index + 1}</td><td>${giocata.importo}</td><td>${giocata.scelta === "nulla" ? "Nessuna" : giocata.scelta.charAt(0).toUpperCase() + giocata.scelta.slice(1)}</td><td class="esito">-</td><td class="fiches">-</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function resetStatistiche() {
+            storicoRisultati = new Array(13).fill(0); numeroSimulazioni = 0;
+            aggiornaGrafico();
+            document.querySelectorAll("#game-table tr").forEach(r => {
+                r.querySelector(".esito").className = "esito"; r.querySelector(".esito").innerText = "-"; r.querySelector(".fiches").innerText = "-";
+            });
+        }
+
+        // --- SIMULAZIONI CRUSCOTTO ---
+        function partitaVeloce(mossaArray) {
+            let fichesAttuali = 3;
+            let inBancarotta = false;
+            const facce = ["testa", "croce"];
+            for (let i = 0; i < mossaArray.length; i++) {
+                if (inBancarotta) break;
+                const mossa = mossaArray[i];
+                if (mossa.scelta !== "nulla" && mossa.importo > 0) {
+                    if (mossa.scelta === facce[Math.floor(Math.random() * 2)]) fichesAttuali += mossa.importo;
+                    else fichesAttuali -= mossa.importo;
+                }
+                if (fichesAttuali <= 0) { fichesAttuali = 0; inBancarotta = true; }
+            }
+            return fichesAttuali;
+        }
+
+        function lanciaTutto() {
+            let fichesAttuali = 3; let inBancarotta = false; const facce = ["testa", "croce"];
+            document.querySelectorAll("#game-table tr").forEach((riga) => {
+                const cellaEsito = riga.querySelector(".esito"); const cellaFiches = riga.querySelector(".fiches");
+                const scelta = riga.getAttribute("data-scelta"); const importo = parseInt(riga.getAttribute("data-importo"));
+                cellaEsito.className = "esito";
+
+                if (inBancarotta) { cellaEsito.classList.add("bankrupt"); cellaEsito.innerText = "Bancarotta"; cellaFiches.innerText = 0; return; }
+                const risultato = facce[Math.floor(Math.random() * 2)];
+
+                if (scelta === "nulla" || importo === 0) { cellaEsito.classList.add("no-bet"); cellaEsito.innerText = risultato.toUpperCase(); } 
+                else if (scelta === risultato) { cellaEsito.classList.add("win"); cellaEsito.innerText = risultato.toUpperCase() + " (V)"; fichesAttuali += importo; } 
+                else { cellaEsito.classList.add("loss"); cellaEsito.innerText = risultato.toUpperCase() + " (P)"; fichesAttuali -= importo; }
+
+                if (fichesAttuali <= 0) { fichesAttuali = 0; inBancarotta = true; }
+                cellaFiches.innerText = fichesAttuali;
+            });
+            aggiungiRisultato(fichesAttuali); aggiornaGrafico();
+        }
+
+        function simulaNPartite(n) {
+            for (let i = 0; i < n; i++) aggiungiRisultato(partitaVeloce(giocateCorrenti));
+            aggiornaGrafico();
+        }
+
+        function aggiungiRisultato(f) { storicoRisultati[Math.min(f, 12)]++; numeroSimulazioni++; }
+
+        function aggiornaGrafico() {
+            document.getElementById("tot-simulazioni").innerText = "Simulazioni: " + numeroSimulazioni;
+            const max = Math.max(...storicoRisultati, 1);
+            for (let i = 0; i <= 12; i++) {
+                const bar = document.getElementById("bar-" + i); const countLabel = document.getElementById("count-" + i);
+                if (storicoRisultati[i] > 0) {
+                    bar.style.height = ((storicoRisultati[i] / max) * 100) + "%"; bar.classList.remove("zero-height");
+                    countLabel.innerText = storicoRisultati[i]; countLabel.classList.remove("zero-count");
+                    bar.style.backgroundColor = i === 0 ? "#dc3545" : i === 12 ? "#28a745" : "#007bff";
+                } else {
+                    bar.style.height = "0%"; bar.classList.add("zero-height"); countLabel.classList.add("zero-count");
+                }
+            }
+            
+            if (numeroSimulazioni > 0) {
+                const pB = storicoRisultati[0];
+                const pN = pB + storicoRisultati[1] + storicoRisultati[2] + storicoRisultati[3];
+                const pP = pB + storicoRisultati[1] + storicoRisultati[2];
+                let pR = 0; for(let i = 6; i <= 12; i++) pR += storicoRisultati[i];
+                let pV = 0; for(let i = 4; i <= 12; i++) pV += storicoRisultati[i];
+
+                document.getElementById("p-bancarotta").innerText = ((pB / numeroSimulazioni) * 100).toFixed(2) + "%";
+                document.getElementById("p-no-vincita").innerText = ((pN / numeroSimulazioni) * 100).toFixed(2) + "%";
+                document.getElementById("p-raddoppio").innerText = ((pR / numeroSimulazioni) * 100).toFixed(2) + "%";
+                document.getElementById("p-perdite").innerText = ((pP / numeroSimulazioni) * 100).toFixed(2) + "%";
+                document.getElementById("p-vincite").innerText = ((pV / numeroSimulazioni) * 100).toFixed(2) + "%";
+            } else {
+                ["bancarotta", "no-vincita", "raddoppio", "perdite", "vincite"].forEach(id => document.getElementById("p-" + id).innerText = "0.00%");
+            }
+        }
+
+        // --- GESTIONE LEADERBOARD ---
+        function generaLeaderboard() {
+            const numSim = 1000000;
+            const statsTotali = [];
+
+            // 1. Calcolo Dati per tutti i giocatori in modo "isolato" (non tocca l'interfaccia)
+            for (const [nome, giocate] of Object.entries(dbGiocatori)) {
+                let risultati = new Array(13).fill(0);
+                for(let k = 0; k < numSim; k++) risultati[Math.min(partitaVeloce(giocate), 12)]++;
+                
+                const pB = risultati[0];
+                const pN = pB + risultati[1] + risultati[2] + risultati[3];
+                const pP = pB + risultati[1] + risultati[2];
+                let pR = 0; for(let i = 6; i <= 12; i++) pR += risultati[i];
+                let pV = 0; for(let i = 4; i <= 12; i++) pV += risultati[i];
+
+                statsTotali.push({
+                    nome: nome,
+                    bancarotta: (pB / numSim) * 100,
+                    noVincita: (pN / numSim) * 100,
+                    raddoppio: (pR / numSim) * 100,
+                    perdite: (pP / numSim) * 100,
+                    vincite: (pV / numSim) * 100
+                });
+            }
+
+            // 2. Funzione d'appoggio per renderizzare le liste
+            const renderList = (array, prop) => array.map((g, i) => `<li><strong>${g.nome}</strong>: ${g[prop].toFixed(2)}%</li>`).join("");
+
+            // 3. Ordinamento e Popolamento (Attenzione all'ordine logico: per perdite minore è meglio, per vincite maggiore è meglio)
+            document.getElementById("lb-bancarotta").innerHTML = renderList([...statsTotali].sort((a,b) => a.bancarotta - b.bancarotta), "bancarotta");
+            document.getElementById("lb-perdite").innerHTML = renderList([...statsTotali].sort((a,b) => a.perdite - b.perdite), "perdite");
+            document.getElementById("lb-novincita").innerHTML = renderList([...statsTotali].sort((a,b) => a.noVincita - b.noVincita), "noVincita");
+            
+            document.getElementById("lb-vincite").innerHTML = renderList([...statsTotali].sort((a,b) => b.vincite - a.vincite), "vincite");
+            document.getElementById("lb-raddoppio").innerHTML = renderList([...statsTotali].sort((a,b) => b.raddoppio - a.raddoppio), "raddoppio");
+        }
+    </script>
+</body>
+</html>
